@@ -1,0 +1,101 @@
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class CombinedServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+        String page = request.getParameter("page");
+        if (page == null) page = "home";
+        if (page.equals("home")) {
+            out.println("<html><body style='font-family:Arial;text-align:center;'>");
+            out.println("<h2>Web Applications Using Servlets and JSP</h2>");
+            out.println("<a href='CombinedServlet?page=login'>User Login</a><br><br>");
+            out.println("<a href='CombinedServlet?page=employee'>Employee Records</a><br><br>");
+            out.println("<a href='CombinedServlet?page=attendance'>Student Attendance</a>");
+            out.println("</body></html>");
+        } 
+        else if (page.equals("login")) {
+            out.println("<html><body style='font-family:Arial;text-align:center;'>");
+            out.println("<h2>User Login</h2>");
+            out.println("<form action='CombinedServlet?page=logincheck' method='post'>");
+            out.println("Username: <input type='text' name='username'><br><br>");
+            out.println("Password: <input type='password' name='password'><br><br>");
+            out.println("<input type='submit' value='Login'></form>");
+            out.println("</body></html>");
+        } 
+        else if (page.equals("employee")) {
+            out.println("<html><body style='font-family:Arial;text-align:center;'>");
+            out.println("<h2>Employee Records</h2>");
+            out.println("<form action='CombinedServlet' method='get'>");
+            out.println("<input type='hidden' name='page' value='employee'>");
+            out.println("Enter Employee ID: <input type='text' name='empid'>");
+            out.println("<input type='submit' value='Search'></form>");
+            String empid = request.getParameter('empid');
+            try {
+                Class.forName("com.mysql.cj.jdbc.Driver");
+                Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/testdb", "root", "password");
+                Statement st = con.createStatement();
+                ResultSet rs;
+                if (empid != null && !empid.isEmpty()) {
+                    rs = st.executeQuery("SELECT * FROM Employee WHERE EmpID=" + empid);
+                } else {
+                    rs = st.executeQuery("SELECT * FROM Employee");
+                }
+                out.println("<table border='1' align='center'><tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+                while (rs.next()) {
+                    out.println("<tr><td>" + rs.getInt(1) + "</td><td>" + rs.getString(2) + "</td><td>" + rs.getDouble(3) + "</td></tr>");
+                }
+                out.println("</table>");
+                con.close();
+            } catch (Exception e) {
+                out.println("<h3>Error: " + e.getMessage() + "</h3>");
+            }
+            out.println("</body></html>");
+        } 
+        else if (page.equals("attendance")) {
+            out.println("<html><body style='font-family:Arial;text-align:center;'>");
+            out.println("<h2>Student Attendance Portal</h2>");
+            out.println("<form action='CombinedServlet?page=saveattendance' method='post'>");
+            out.println("Student ID: <input type='text' name='studentId'><br><br>");
+            out.println("Date: <input type='date' name='date'><br><br>");
+            out.println("Status: <select name='status'><option value='Present'>Present</option><option value='Absent'>Absent</option></select><br><br>");
+            out.println("<input type='submit' value='Submit Attendance'></form>");
+            out.println("</body></html>");
+        }
+    }
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+        String page = request.getParameter("page");
+        if (page.equals("logincheck")) {
+            String user = request.getParameter("username");
+            String pass = request.getParameter("password");
+            if (user.equals("admin") && pass.equals("1234")) {
+                out.println("<html><body style='font-family:Arial;text-align:center;'><h2>Welcome, " + user + "!</h2></body></html>");
+            } else {
+                out.println("<html><body style='font-family:Arial;text-align:center;'><h3>Invalid credentials. <a href='CombinedServlet?page=login'>Try again</a></h3></body></html>");
+            }
+        } else if (page.equals("saveattendance")) {
+            String sid = request.getParameter("studentId");
+            String date = request.getParameter("date");
+            String status = request.getParameter("status");
+            try {
+                Class.forName("com.mysql.cj.jdbc.Driver");
+                Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/testdb", "root", "password");
+                PreparedStatement ps = con.prepareStatement("INSERT INTO Attendance(StudentID, Date, Status) VALUES(?,?,?)");
+                ps.setString(1, sid);
+                ps.setString(2, date);
+                ps.setString(3, status);
+                int i = ps.executeUpdate();
+                if (i > 0) out.println("<html><body style='font-family:Arial;text-align:center;'><h3>Attendance recorded successfully!</h3></body></html>");
+                con.close();
+            } catch (Exception e) {
+                out.println("<html><body style='font-family:Arial;text-align:center;'><h3>Error: " + e.getMessage() + "</h3></body></html>");
+            }
+        }
+    }
+}
